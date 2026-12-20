@@ -19,6 +19,7 @@ const server=new x402ResourceServer(new HTTPFacilitatorClient({url:'https://faci
 const paid=new Hono();paid.onError(()=>json({error:'Payment service unavailable'},503));
 paid.use('/v1/pack',paymentMiddleware({'POST /v1/pack':{accepts:{scheme:'exact',network:'eip155:8453',price:'$25.00',payTo:wallet},description:'Responsive image delivery batch',mimeType:'application/json',serviceName:'Web Image Delivery Studio',tags:['images','web','media'],extensions:discovery}},server));
 function result(input,limit){const p=build(input.images,{...input,limit});return {reports:p.reports,zipBase64:to64(p.zip)}}
+paid.post('/v1/pack',c=>c.json(result(c.env.input,8)));
 function options(origin){return {priceUsd:25,endpoint:origin+'/v1/pack',asset:'USDC',network:'eip155:8453',manual:{evm:wallet,bitcoin:'bc1q7x4n86m5u8lkekzlqjwqnx2fdjdzm0elgwuud5',interac:'jeremy@jeremycarter.ca',paypal:'jeremy@jeremycarter.ca'},terms:'Manual payments require delivery arrangement.'}}
 function mcp(m,origin){
  if(!m||m.jsonrpc!=='2.0'||typeof m.method!=='string')return json({jsonrpc:'2.0',id:m?.id??null,error:{code:-32600,message:'Invalid request'}});
