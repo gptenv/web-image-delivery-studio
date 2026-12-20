@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {encode,decode} from 'fast-png';
+import {unzipSync,strFromU8} from 'fflate';
+import {build,validateBatch,to64} from './core.mjs';
+import worker from './worker.mjs';
+const image={name:'hero',alt:'A "bright" <scene>',png:to64(encode({width:4,height:2,channels:4,depth:8,data:new Uint8Array(32).fill(255)}))};
+test('variants match markup and escape attributes',()=>{const r=build([image],{widths:[2,4,8]});const files=unzipSync(r.zip);assert.equal(decode(files['hero-2.png']).height,1);assert.equal(r.reports[0].variants.length,2);assert.match(strFromU8(files['hero.html']),/&quot;bright&quot; &lt;scene&gt;/);assert.equal(validateBatch([image],{widths:[2,4]}).pixels,10)});
+test('reject invalid settings, names and input',()=>{assert.throws(()=>build([image,image],{limit:2}));assert.throws(()=>validateBatch([image],{widths:[0]}));assert.throws(()=>validateBatch([{name:'bad',png:'YWJj'}]));});
+test('MCP and paid boundary',async()=>{const post=(p,b)=>worker.fetch(new Request('https://example.com'+p,{method:'POST',body:JSON.stringify(b)}));const m=await (await post('/mcp',{jsonrpc:'2.0',id:1,method:'tools/list'})).json();assert.equal(m.result.tools.length,3);assert.equal((await post('/v1/preview',{images:[image],widths:[2]})).status,200);assert.equal((await post('/v1/pack',{images:[image],widths:[2]})).status,402);assert.equal((await post('/v1/checkout',{images:[image]})).status,503)});

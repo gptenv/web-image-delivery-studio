@@ -1,0 +1,28 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "web-image-delivery-studio",
+  "version": "1.0.0",
+  "description": "Prepare responsive web images.",
+  "author": {
+    "name": "gptenv"
+  },
+  "license": "MIT",
+  "repository": "https://github.com/gptenv/web-image-delivery-studio",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Web Image Delivery Studio",
+        "shortDescription": "Prepare web images",
+        "longDescription": "Generate responsive PNG variants and matching HTML and JSON.",
+        "developerName": "gptenv",
+        "category": "Productivity",
+        "capabilities": [
+          "Interactive"
+        ],
+        "defaultPrompt": "Prepare responsive web assets from this PNG.",
+        "logo": "./assets/icon.svg",
+        "composerIcon": "./assets/icon.svg"
+      }
+    }
+  }
+}

@@ -1,0 +1,14 @@
+import {build,to64,from64} from '../core.mjs';
+const $=id=>document.getElementById(id);let images=[];
+function list(){const root=$('list');root.replaceChildren();images.forEach((f,i)=>{const row=document.createElement('div');row.className='item actions';const img=document.createElement('img');img.src='data:image/png;base64,'+f.png;const name=document.createElement('input');name.value=f.name;name.oninput=()=>f.name=name.value;const alt=document.createElement('input');alt.placeholder='Alt text';alt.value=f.alt;alt.oninput=()=>f.alt=alt.value;const del=document.createElement('button');del.textContent='Remove';del.onclick=()=>{images.splice(i,1);list()};row.append(img,name,alt,del);root.append(row)})}
+const opts=()=>({images,widths:$('widths').value.split(',').map(x=>Number(x.trim())),sizes:$('sizes').value});
+function save(bytes){const u=URL.createObjectURL(new Blob([bytes],{type:'application/zip'}));const a=document.createElement('a');a.href=u;a.download='web-image-delivery.zip';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
+function act(f){return async()=>{try{await f()}catch(e){$('report').textContent=e.message}}}
+async function convert(f){const bitmap=await createImageBitmap(f);if(bitmap.width>2048||bitmap.height>2048){bitmap.close();throw Error('Image exceeds 2048 pixels per side')}const c=document.createElement('canvas');c.width=bitmap.width;c.height=bitmap.height;c.getContext('2d').drawImage(bitmap,0,0);bitmap.close();return c.toDataURL('image/png').split(',')[1]}
+$('files').onchange=async e=>{try{for(const f of e.target.files){if(images.length>=8)throw Error('Maximum eight images');images.push({name:f.name.replace(/\.[^.]+$/,'').replace(/[^a-zA-Z0-9_-]/g,'_').slice(0,60),alt:'',png:await convert(f)})}list()}catch(err){$('report').textContent=err.message;list()}};
+$('sample').onclick=()=>{const c=document.createElement('canvas');c.width=800;c.height=450;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,800,450);g.addColorStop(0,'#1957a4');g.addColorStop(1,'#8de3ca');x.fillStyle=g;x.fillRect(0,0,800,450);images=[{name:'sample',alt:'Blue and mint gradient',png:c.toDataURL('image/png').split(',')[1]}];list()};
+$('build').onclick=act(()=>{const r=build(images,{...opts(),limit:1});$('report').textContent=JSON.stringify(r.reports,null,2);save(r.zip)});
+async function post(path,session){const r=await fetch(path,{method:'POST',headers:{'content-type':'application/json',...(session?{'stripe-checkout-session':session}:{})},body:JSON.stringify(opts())});const j=await r.json();if(!r.ok)throw Error(j.error||'Request failed');return j}
+$('checkout').onclick=act(async()=>{const r=await post('/v1/checkout');$('pay').href=r.checkoutUrl;$('pay').hidden=false;$('session').value=r.sessionId});
+$('verify').onclick=act(async()=>{const r=await post('/v1/stripe-report',$('session').value);save(from64(r.zipBase64))});
+$('sample').click();
